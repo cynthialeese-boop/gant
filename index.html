@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>PM 功能進度甘特圖</title>
+<meta name="claude:search" content="產品經理用的多功能進度甘特圖，每個功能一列，標示 FRF、PRD、UAT 三個階段的日期區間與上線日期。馬卡龍粉彩配色，粉紅色背景，閃亮亮的星星特效，旁邊有大白熊犬的插畫。可新增、編輯、刪除功能，匯出 JSON 或 CSV。類似 roadmap 或專案時程表。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #ffe3ee;
+  --surface: #ffffff;
+  --surface-2: #fff0f6;
+  --text: #4a3f4b;
+  --muted: #7a6272;
+  --border: #f4c6d9;
+  --grid: #f6ebf0;
+  --weekend: #fcf2f6;
+  --accent: #d9628d;
+  --accent-text: #ffffff;
+  --frf: #f7b9d0;   --frf-ink: #7b2f52;
+  --prd: #d2c2f5;   --prd-ink: #4d3c8a;
+  --uat: #b5ead5;   --uat-ink: #1f6247;
+  --launch: #ffe08f; --launch-ink: #7a5a10;
+  --sky: #bfe3f7;   --sky-ink: #1f5673;
+  --today: #ff8da1;
+  --shadow: 0 6px 18px rgba(217, 98, 141, .10);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #3b2431;
+    --surface: #4a2e3d;
+    --surface-2: #573646;
+    --text: #f6ebf3;
+    --muted: #d9b8c9;
+    --border: #6d4558;
+    --grid: #5b3b4b;
+    --weekend: #523446;
+    --accent: #f08fb3;
+    --accent-text: #3b2431;
+    --shadow: 0 6px 18px rgba(0, 0, 0, .25);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #3b2431;
+  --surface: #4a2e3d;
+  --surface-2: #573646;
+  --text: #f6ebf3;
+  --muted: #d9b8c9;
+  --border: #6d4558;
+  --grid: #5b3b4b;
+  --weekend: #523446;
+  --accent: #f08fb3;
+  --accent-text: #3b2431;
+  --shadow: 0 6px 18px rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  line-height: 1.5;
+}
+.wrap { max-width: 1240px; margin: 0 auto; padding: 18px 16px 48px; }
+
+/* ---------- hero ---------- */
+.hero {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;
+  background: linear-gradient(135deg, #ffc9de 0%, #ffb0cd 100%);
+  border-radius: 26px;
+  padding: 14px 18px 0;
+  overflow: hidden;
+  position: relative;
+}
+:root[data-theme="dark"] .hero { background: linear-gradient(135deg, #7a3a58 0%, #96446a 100%); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero { background: linear-gradient(135deg, #7a3a58 0%, #96446a 100%); }
+}
+.hero-text { text-align: center; padding: 8px 0 18px; flex: 1; min-width: 0; }
+.hero h1 { margin: 0; font-size: clamp(22px, 4vw, 34px); font-weight: 700; letter-spacing: .03em; }
+.hero p { margin: 6px 0 0; font-size: 14px; color: var(--muted); }
+.mascot { display: block; flex: none; }
+.mascot.dog { width: clamp(84px, 15vw, 150px); height: auto; animation: bob 3.6s ease-in-out infinite; transform-origin: 50% 100%; }
+.mascot.dog.right { animation-delay: -1.8s; }
+.mascot.dog.big { width: clamp(130px, 27vw, 270px); }
+@keyframes bob { 0%, 100% { transform: translateY(3px) rotate(-1.2deg); } 50% { transform: translateY(0) rotate(1.2deg); } }
+@media (prefers-reduced-motion: reduce) { .mascot.dog { animation: none; } }
+
+/* ---------- stats ---------- */
+.stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 10px; }
+.chip {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 500;
+}
+.chip b { font-size: 17px; font-weight: 700; }
+.chip.frf { background: var(--frf); color: var(--frf-ink); }
+.chip.prd { background: var(--prd); color: var(--prd-ink); }
+.chip.uat { background: var(--uat); color: var(--uat-ink); }
+.chip.golive { background: var(--launch); color: var(--launch-ink); }
+.chip.sky { background: var(--sky); color: var(--sky-ink); }
+
+/* ---------- toolbar ---------- */
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.toolbar .grow-space { flex: 1; }
+button, .filebtn {
+  font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+  padding: 8px 14px; border-radius: 999px;
+  border: 1.5px solid var(--border); background: var(--surface); color: var(--text);
+}
+button:hover:not(:disabled), .filebtn:hover { background: var(--surface-2); }
+button:focus-visible, .filebtn:focus-within, input:focus-visible, select:focus-visible, textarea:focus-visible {
+  outline: 2.5px solid var(--accent); outline-offset: 2px;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+button.primary:hover:not(:disabled) { background: var(--accent); filter: brightness(1.07); }
+button.danger { color: #c0334f; border-color: #f3b4c2; }
+button.danger.armed { background: #c0334f; color: #fff; border-color: #c0334f; }
+.seg { display: inline-flex; border: 1.5px solid var(--border); border-radius: 999px; overflow: hidden; background: var(--surface); }
+.seg button { border: 0; border-radius: 0; padding: 8px 13px; background: transparent; }
+.seg button.on { background: var(--sky); color: var(--sky-ink); font-weight: 700; }
+.toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; }
+.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+.filebtn input { display: none; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 22px; height: 11px; border-radius: 6px; vertical-align: -1px; margin-right: 5px; }
+.legend .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--launch); }
+.legend .tl { width: 3px; height: 14px; border-radius: 2px; background: var(--today); }
+.msg { font-size: 13px; padding: 9px 14px; border-radius: 14px; background: var(--launch); color: var(--launch-ink); margin-bottom: 12px; display: none; }
+.msg.on { display: block; }
+
+/* ---------- gantt ---------- */
+.gwrap {
+  --dw: 24px; --label: 230px;
+  position: relative;
+  overflow: auto; max-height: 72vh;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+.ghead { display: flex; position: sticky; top: 0; z-index: 6; background: var(--surface); }
+.corner {
+  position: sticky; left: 0; z-index: 7; flex: none; width: var(--label);
+  background: var(--surface); border-right: 1.5px solid var(--border); border-bottom: 1.5px solid var(--border);
+  display: flex; align-items: flex-end; padding: 0 14px 8px; font-size: 12px; color: var(--muted);
+}
+.htrack { position: relative; flex: none; border-bottom: 1.5px solid var(--border); height: 56px; }
+.mrow, .drow { position: absolute; left: 0; right: 0; }
+.mrow { top: 0; height: 28px; }
+.drow { top: 28px; height: 28px; }
+.mseg { position: absolute; top: 0; height: 28px; line-height: 28px; padding-left: 8px; font-size: 12px; font-weight: 700; color: var(--muted); border-left: 1px solid var(--grid); white-space: nowrap; overflow: hidden; }
+.dcell { position: absolute; top: 0; height: 28px; line-height: 28px; text-align: center; font-size: 11px; color: var(--muted); border-left: 1px solid var(--grid); }
+.dcell.we { background: var(--weekend); }
+.dcell.today { background: var(--today); color: #fff; font-weight: 700; border-radius: 8px 8px 0 0; }
+.wcell { position: absolute; top: 0; height: 28px; line-height: 28px; padding-left: 5px; font-size: 11px; color: var(--muted); border-left: 1px solid var(--grid); white-space: nowrap; }
+.todaytag {
+  position: absolute; top: 2px; z-index: 3; transform: translateX(-50%);
+  background: var(--today); color: #fff; font-size: 10px; font-weight: 700; padding: 1px 8px; border-radius: 99px; pointer-events: none;
+}
+
+.grow { display: flex; min-height: 62px; border-bottom: 1px solid var(--grid); }
+.grow:hover .glabel, .grow:hover .gtrack { background-color: var(--surface-2); }
+.glabel {
+  position: sticky; left: 0; z-index: 4; flex: none; width: var(--label);
+  background: var(--surface); border-right: 1.5px solid var(--border);
+  padding: 8px 12px; display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0;
+}
+.glabel button.nm {
+  all: unset; cursor: pointer; font-size: 14px; font-weight: 700; color: var(--text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 6px;
+}
+.glabel button.nm:hover { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.glabel button.nm:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.glabel .sub { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.glabel .sub.late { color: #c0334f; font-weight: 700; }
+.glabel .st { display: inline-block; font-size: 10px; padding: 0 7px; border-radius: 99px; margin-right: 5px; background: var(--sky); color: var(--sky-ink); font-weight: 700; }
+.glabel .st.done { background: var(--uat); color: var(--uat-ink); }
+.glabel .st.hold { background: var(--surface-2); color: var(--muted); border: 1px solid var(--border); }
+.glabel .st.plan { background: var(--prd); color: var(--prd-ink); }
+
+.gtrack {
+  position: relative; flex: none;
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to right, transparent calc(var(--dw) * 5), var(--weekend) calc(var(--dw) * 5));
+  background-size: var(--dw) 100%, calc(var(--dw) * 7) 100%;
+  background-repeat: repeat-x;
+}
+.bar {
+  position: absolute; z-index: 2; height: 14px; border-radius: 8px;
+  font-size: 10px; font-weight: 700; line-height: 14px; padding: 0 7px;
+  overflow: hidden; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 1px 0 rgba(0,0,0,.06);
+}
+.bar:hover { filter: brightness(.96); }
+.bar.frf { background: var(--frf); color: var(--frf-ink); }
+.bar.prd { background: var(--prd); color: var(--prd-ink); }
+.bar.uat { background: var(--uat); color: var(--uat-ink); }
+.grow.done .bar { opacity: .5; }
+.grow.hold .bar { opacity: .4; background-image: repeating-linear-gradient(45deg, transparent 0 5px, rgba(255,255,255,.55) 5px 9px); }
+.launch-line { position: absolute; z-index: 1; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--launch); }
+.launch {
+  position: absolute; z-index: 3; top: 19px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--launch); color: var(--launch-ink); border: 2px solid var(--surface);
+  display: grid; place-items: center; font-size: 12px; cursor: pointer; box-shadow: 0 2px 6px rgba(120, 90, 10, .25);
+}
+.launch-date { position: absolute; z-index: 3; top: 24px; font-size: 11px; font-weight: 700; color: var(--text); white-space: nowrap; pointer-events: none; }
+.todayline { position: absolute; z-index: 1; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--today); opacity: .75; pointer-events: none; }
+
+.empty {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 34px 16px; text-align: center; color: var(--muted); font-size: 14px;
+  position: sticky; left: 0; width: min(100%, 100vw);
+}
+.empty svg { width: 76px; height: 72px; }
+
+/* ---------- footer ---------- */
+.foot {
+  display: flex; align-items: flex-end; justify-content: center; gap: 14px; margin-top: 22px; color: var(--muted); font-size: 13px; text-align: center;
+}
+.foot svg { flex: none; }
+
+/* ---------- modal ---------- */
+.overlay {
+  position: fixed; inset: 0; z-index: 50; background: rgba(60, 40, 60, .45);
+  display: none; align-items: center; justify-content: center; padding: 16px;
+}
+.overlay.on { display: flex; }
+.modal {
+  width: min(520px, 100%); max-height: 92vh; overflow: auto;
+  background: var(--surface); color: var(--text);
+  border-radius: 24px; padding: 20px 20px 18px; border: 1.5px solid var(--border);
+}
+.modal h2 { margin: 0 0 14px; font-size: 18px; }
+.fld { margin-bottom: 12px; }
+.fld label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.fld input, .fld select, .fld textarea {
+  width: 100%; font: inherit; font-size: 14px; padding: 8px 10px; color: var(--text);
+  background: var(--bg); border: 1.5px solid var(--border); border-radius: 12px;
+}
+.phase { display: grid; grid-template-columns: 54px 1fr 1fr; gap: 8px; align-items: center; margin-bottom: 8px; }
+.phase .tag { font-size: 12px; font-weight: 700; text-align: center; padding: 6px 0; border-radius: 99px; }
+.phase .tag.frf { background: var(--frf); color: var(--frf-ink); }
+.phase .tag.prd { background: var(--prd); color: var(--prd-ink); }
+.phase .tag.uat { background: var(--uat); color: var(--uat-ink); }
+.phase .tag.golive { background: var(--launch); color: var(--launch-ink); }
+.phase input { padding: 7px 8px; font-size: 13px; }
+.err { color: #c0334f; font-size: 12px; min-height: 18px; margin-bottom: 6px; }
+.mbtns { display: flex; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.mbtns .r { display: flex; gap: 8px; }
+.hint { font-size: 11px; color: var(--muted); margin: -2px 0 10px; }
+
+@media (max-width: 640px) {
+  .gwrap { --label: 130px; }
+  .glabel { padding: 6px 8px; }
+  .glabel .sub { white-space: normal; font-size: 10px; line-height: 1.3; }
+  .hero { padding: 10px 10px 0; }
+}
+
+/* ---------- sparkle layer ---------- */
+.wrap { position: relative; z-index: 1; }
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+  background-image:
+    radial-gradient(2px 2px at 8% 18%, #fff, transparent 70%),
+    radial-gradient(1.5px 1.5px at 17% 72%, #fff, transparent 70%),
+    radial-gradient(2.5px 2.5px at 27% 38%, #fff, transparent 70%),
+    radial-gradient(2px 2px at 38% 88%, #fff, transparent 70%),
+    radial-gradient(1.5px 1.5px at 46% 14%, #fff, transparent 70%),
+    radial-gradient(2.5px 2.5px at 58% 60%, #fff, transparent 70%),
+    radial-gradient(2px 2px at 67% 30%, #fff, transparent 70%),
+    radial-gradient(1.5px 1.5px at 76% 82%, #fff, transparent 70%),
+    radial-gradient(2.5px 2.5px at 86% 46%, #fff, transparent 70%),
+    radial-gradient(2px 2px at 94% 12%, #fff, transparent 70%),
+    radial-gradient(1.5px 1.5px at 3% 52%, #fff, transparent 70%),
+    radial-gradient(2px 2px at 52% 44%, #fff, transparent 70%);
+  animation: glitter 3.6s ease-in-out infinite alternate;
+}
+@keyframes glitter { from { opacity: .25; } to { opacity: .95; } }
+
+.sparkles { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.sp { position: absolute; height: auto; opacity: 0; animation: twinkle 2.8s ease-in-out infinite; filter: drop-shadow(0 0 4px rgba(255,255,255,.9)); }
+@keyframes twinkle {
+  0%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(45deg); }
+}
+.hero .mascot, .hero-text { position: relative; z-index: 2; }
+
+/* pearly hero with a slow shimmer sweep */
+.hero {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.75), transparent 38%),
+    radial-gradient(circle at 85% 80%, rgba(255,255,255,.45), transparent 40%),
+    radial-gradient(circle at 60% 10%, rgba(255,243,200,.55), transparent 32%),
+    linear-gradient(135deg, #ffc2da 0%, #ffa9c9 50%, #ffc7e0 100%);
+  box-shadow: 0 10px 30px rgba(255, 120, 170, .35), inset 0 0 0 2px rgba(255,255,255,.55);
+}
+.hero::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.55) 50%, transparent 62%);
+  transform: translateX(-120%); animation: sheen 7s ease-in-out infinite;
+}
+@keyframes sheen { 0%, 55% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+:root[data-theme="dark"] .hero {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.22), transparent 38%),
+    radial-gradient(circle at 60% 10%, rgba(255,230,160,.18), transparent 32%),
+    linear-gradient(135deg, #7a3a58 0%, #96446a 50%, #7a3a58 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero {
+    background:
+      radial-gradient(circle at 12% 18%, rgba(255,255,255,.22), transparent 38%),
+      radial-gradient(circle at 60% 10%, rgba(255,230,160,.18), transparent 32%),
+      linear-gradient(135deg, #7a3a58 0%, #96446a 50%, #7a3a58 100%);
+  }
+}
+
+/* shimmering title */
+.hero h1 {
+  background: linear-gradient(100deg, #b3306b 0%, #8a50e0 28%, #ff6fa8 52%, #b3306b 76%, #8a50e0 100%);
+  background-size: 220% auto; -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+  animation: titleshine 7s linear infinite;
+}
+@keyframes titleshine { to { background-position: -220% center; } }
+:root[data-theme="dark"] .hero h1 {
+  background-image: linear-gradient(100deg, #fff 0%, #ffd0e6 30%, #fff6c9 52%, #fff 76%, #ffd0e6 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hero h1 {
+    background-image: linear-gradient(100deg, #fff 0%, #ffd0e6 30%, #fff6c9 52%, #fff 76%, #ffd0e6 100%);
+  }
+}
+
+/* glossy chips and bars */
+.chip { box-shadow: 0 3px 10px rgba(255, 120, 170, .22), inset 0 0 0 1.5px rgba(255,255,255,.6); }
+.chip.sky, .chip.frf, .chip.prd, .chip.uat, .chip.golive {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.65) 0%, rgba(255,255,255,0) 62%);
+}
+.bar.frf, .bar.prd, .bar.uat {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 65%);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), 0 2px 6px rgba(255, 120, 170, .25);
+}
+.bar.frf { box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), 0 2px 7px rgba(247, 120, 170, .4); }
+.bar.prd { box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), 0 2px 7px rgba(150, 120, 235, .4); }
+.bar.uat { box-shadow: inset 0 0 0 1px rgba(255,255,255,.6), 0 2px 7px rgba(70, 190, 140, .4); }
+
+/* launch marker glows */
+.launch {
+  background: radial-gradient(circle at 32% 28%, #fffbe0 0%, var(--launch) 55%, #ffc94d 100%);
+  animation: glow 2.4s ease-in-out infinite;
+}
+@keyframes glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(255, 210, 90, .75), 0 2px 6px rgba(120, 90, 10, .25); }
+  50% { box-shadow: 0 0 0 7px rgba(255, 210, 90, 0), 0 0 14px 3px rgba(255, 226, 130, .9); }
+}
+.grow.done .launch, .grow.hold .launch { animation: none; }
+.todaytag { box-shadow: 0 0 10px 2px rgba(255, 141, 161, .7); }
+
+/* glittery buttons and card */
+button.primary {
+  background-image: linear-gradient(110deg, var(--accent) 0%, var(--accent) 38%, #ffc2dc 50%, var(--accent) 62%, var(--accent) 100%);
+  background-size: 260% 100%; background-position: 100% 0;
+  animation: btnshine 4.5s ease-in-out infinite;
+  box-shadow: 0 4px 14px rgba(217, 98, 141, .45);
+}
+@keyframes btnshine { 0%, 45% { background-position: 100% 0; } 100% { background-position: -60% 0; } }
+.gwrap { box-shadow: 0 10px 30px rgba(255, 120, 170, .28), inset 0 0 0 1px rgba(255,255,255,.7); }
+.seg button.on { background-image: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0)); }
+
+@media (prefers-reduced-motion: reduce) {
+  body::before, .sp, .hero::after, .hero h1, .launch, button.primary { animation: none !important; }
+  .sp { opacity: .9; transform: none; }
+}
+
+/* ---------- font ---------- */
+:root { --font: "Huninn", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; }
+body { font-family: var(--font); }
+
+/* ---------- only the stars animate; anything with text stays still ---------- */
+.hero::after { display: none; }
+.hero h1 { animation: none; background-position: 0 center; }
+button.primary {
+  animation: none;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.4) 0%, rgba(255,255,255,0) 62%);
+  background-size: auto; background-position: 0 0;
+}
+.launch {
+  animation: none;
+  box-shadow: 0 0 10px 2px rgba(255, 226, 130, .85), 0 2px 6px rgba(120, 90, 10, .25);
+}
+
+/* ---------- drag & pan ---------- */
+.gwrap { cursor: grab; user-select: none; -webkit-user-select: none; }
+.gwrap.panning, .gwrap.panning * { cursor: grabbing !important; }
+.bar { cursor: grab; touch-action: pan-x pan-y; }
+.launch { cursor: grab; }
+.bar.dragging, .launch.dragging { filter: brightness(1.05); box-shadow: 0 4px 12px rgba(217, 98, 141, .5); z-index: 5; }
+.dragtip {
+  position: fixed; z-index: 60; pointer-events: none; display: none; white-space: nowrap;
+  background: var(--text); color: var(--bg); font-size: 12px; padding: 4px 11px; border-radius: 99px;
+}
+</style>
+</head>
+<body>
+
+<!-- mascot symbols -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="spark" viewBox="0 0 24 24"><path d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="currentColor"/></symbol>
+    <!-- 大白熊犬 Great Pyrenees -->
+    <symbol id="pyr" viewBox="0 0 200 190">
+      <defs><linearGradient id="bowg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc9e2"/><stop offset="1" stop-color="#ff6fa8"/></linearGradient></defs>
+      <!-- fluffy chest and ruff -->
+      <ellipse cx="100" cy="172" rx="80" ry="38" fill="#fff" stroke="#e3dde8" stroke-width="2"/>
+      <g fill="#fff" stroke="#e3dde8" stroke-width="2">
+        <circle cx="56" cy="146" r="24"/><circle cx="144" cy="146" r="24"/><circle cx="100" cy="152" r="32"/>
+        <circle cx="74" cy="158" r="20"/><circle cx="126" cy="158" r="20"/>
+      </g>
+      <g fill="#fff">
+        <circle cx="56" cy="146" r="22"/><circle cx="144" cy="146" r="22"/><circle cx="100" cy="152" r="30"/>
+        <circle cx="74" cy="158" r="18"/><circle cx="126" cy="158" r="18"/>
+      </g>
+      <!-- fluffy white floppy ears -->
+      <g fill="#fff" stroke="#e3dde8" stroke-width="2">
+        <circle cx="46" cy="62" r="16"/><circle cx="38" cy="82" r="18"/><circle cx="37" cy="104" r="17"/><circle cx="45" cy="123" r="13"/>
+        <circle cx="154" cy="62" r="16"/><circle cx="162" cy="82" r="18"/><circle cx="163" cy="104" r="17"/><circle cx="155" cy="123" r="13"/>
+      </g>
+      <g fill="#fff">
+        <circle cx="46" cy="62" r="14"/><circle cx="38" cy="82" r="16"/><circle cx="37" cy="104" r="15"/><circle cx="45" cy="123" r="11"/>
+        <circle cx="154" cy="62" r="14"/><circle cx="162" cy="82" r="16"/><circle cx="163" cy="104" r="15"/><circle cx="155" cy="123" r="11"/>
+      </g>
+      <ellipse cx="44" cy="96" rx="8" ry="20" fill="#f1edf5" opacity=".9"/>
+      <ellipse cx="156" cy="96" rx="8" ry="20" fill="#f1edf5" opacity=".9"/>
+      <!-- cheek fluff -->
+      <circle cx="56" cy="114" r="18" fill="#fff" stroke="#e3dde8" stroke-width="2"/>
+      <circle cx="144" cy="114" r="18" fill="#fff" stroke="#e3dde8" stroke-width="2"/>
+      <!-- head -->
+      <ellipse cx="100" cy="86" rx="58" ry="55" fill="#fff" stroke="#e3dde8" stroke-width="2"/>
+      <ellipse cx="100" cy="88" rx="56" ry="53" fill="#fff"/>
+      <circle cx="70" cy="42" r="12" fill="#fff"/><circle cx="130" cy="42" r="12" fill="#fff"/>
+      <!-- ribbon bow, centered on top of the head -->
+      <g transform="translate(100 31)">
+        <path d="M-3 5L-12 21L-4 17.5L-1 24Z" fill="#ff86b8" stroke="#ff5c9d" stroke-width="1" stroke-linejoin="round"/>
+        <path d="M3 5L12 21L4 17.5L1 24Z" fill="#ff86b8" stroke="#ff5c9d" stroke-width="1" stroke-linejoin="round"/>
+        <path d="M-3 0C-12-17-37-16-37-3C-37 10-14 11-3 3Z" fill="url(#bowg)" stroke="#ff5c9d" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M3 0C12-17 37-16 37-3C37 10 14 11 3 3Z" fill="url(#bowg)" stroke="#ff5c9d" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M-9 -1C-18-9-29-8-31-3M9 -1C18-9 29-8 31-3" fill="none" stroke="#ff5c9d" stroke-width="1.2" stroke-linecap="round" opacity=".5"/>
+        <ellipse cx="-21" cy="-8" rx="8" ry="2.8" transform="rotate(-14 -21 -8)" fill="#fff" opacity=".7"/>
+        <ellipse cx="21" cy="-8" rx="8" ry="2.8" transform="rotate(14 21 -8)" fill="#fff" opacity=".7"/>
+        <circle cx="0" cy="1" r="7.4" fill="url(#bowg)" stroke="#ff5c9d" stroke-width="1.2"/>
+        <ellipse cx="-2" cy="-1.6" rx="2.8" ry="1.9" fill="#fff" opacity=".85"/>
+      </g>
+      <path transform="translate(150 12) scale(.55)" d="M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z" fill="#ffe08f"/>
+      <!-- big shiny eyes (no brows) -->
+      <ellipse cx="77" cy="82" rx="7.4" ry="8.2" fill="#3a2420"/><ellipse cx="123" cy="82" rx="7.4" ry="8.2" fill="#3a2420"/>
+      <ellipse cx="79.8" cy="78.8" rx="2.9" ry="3.1" fill="#fff"/><ellipse cx="125.8" cy="78.8" rx="2.9" ry="3.1" fill="#fff"/>
+      <circle cx="74.4" cy="86" r="1.4" fill="#fff" opacity=".85"/><circle cx="120.4" cy="86" r="1.4" fill="#fff" opacity=".85"/>
+      <!-- muzzle, nose, open smile with tongue -->
+      <ellipse cx="100" cy="108" rx="29" ry="21" fill="#fff"/>
+      <path d="M81 113q19 7 38 0q-3 20-19 20q-16 0-19-20z" fill="#6b3a40"/>
+      <ellipse cx="100" cy="127" rx="9.5" ry="8" fill="#f79db4"/>
+      <path d="M100 126v6" stroke="#e57e9a" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M100 104v8" stroke="#4a2f26" stroke-width="2.4" stroke-linecap="round"/>
+      <ellipse cx="100" cy="97" rx="12" ry="8.5" fill="#2b2326"/>
+      <ellipse cx="96" cy="94.5" rx="3.4" ry="1.9" fill="#fff" opacity=".55"/>
+      <circle cx="66" cy="102" r="7.5" fill="#ffc2d1" opacity=".6"/><circle cx="134" cy="102" r="7.5" fill="#ffc2d1" opacity=".6"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wrap">
+
+  <header class="hero">
+    <div class="sparkles" aria-hidden="true">
+      <svg class="sp" viewBox="0 0 24 24" style="left:4%;top:14%;width:18px;color:#fff;animation-delay:0s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:22%;top:8%;width:12px;color:#ffe08f;animation-delay:0.6s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:30%;top:42%;width:16px;color:#fff;animation-delay:1.2s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:44%;top:12%;width:14px;color:#fff6c9;animation-delay:0.3s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:58%;top:22%;width:20px;color:#fff;animation-delay:1.5s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:70%;top:10%;width:12px;color:#ffe08f;animation-delay:0.9s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:80%;top:38%;width:16px;color:#fff;animation-delay:2.1s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:92%;top:14%;width:18px;color:#fff6c9;animation-delay:0.4s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:88%;top:64%;width:12px;color:#fff;animation-delay:1.8s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:62%;top:70%;width:10px;color:#ffe08f;animation-delay:1.0s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:38%;top:72%;width:10px;color:#fff;animation-delay:2.4s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:14%;top:60%;width:12px;color:#ffe08f;animation-delay:0.2s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:50%;top:40%;width:10px;color:#fff;animation-delay:0.7s"><use href="#spark" width="24" height="24"/></svg>
+      <svg class="sp" viewBox="0 0 24 24" style="left:76%;top:72%;width:14px;color:#fff6c9;animation-delay:1.4s"><use href="#spark" width="24" height="24"/></svg>
+    </div>
+    <svg class="mascot dog big" viewBox="0 0 200 190" role="img" aria-label="大白熊犬插畫"><use href="#pyr" width="200" height="190"/></svg>
+    <div class="hero-text">
+      <h1>功能進度甘特圖</h1>
+      <p>FRF → PRD → UAT → 上線，每個功能一列，一眼看完。</p>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="toolbar">
+    <button class="primary" id="btnAdd">＋ 新增功能</button>
+    <button id="btnToday">回到今天</button>
+    <div class="seg" id="zoom" role="group" aria-label="時間刻度">
+      <button data-z="28">寬</button><button data-z="18">中</button><button data-z="9">窄</button>
+    </div>
+    <label class="toggle"><input type="checkbox" id="hideDone"> 隱藏已上線</label>
+    <span class="grow-space"></span>
+    <button id="btnCsv">匯出 CSV</button>
+    <button id="btnJson">備份 JSON</button>
+    <label class="filebtn">匯入 JSON（覆蓋）<input type="file" id="fileIn" accept="application/json,.json"></label>
+  </div>
+
+  <div class="msg" id="msg"></div>
+
+  <div class="legend" style="margin-bottom:10px">
+    <span><i style="background:var(--frf)"></i>FRF</span>
+    <span><i style="background:var(--prd)"></i>PRD</span>
+    <span><i style="background:var(--uat)"></i>UAT</span>
+    <span><i class="dot"></i>上線日</span>
+    <span><i class="tl"></i>今天</span>
+    <span>拖曳色條改日期（拖兩端調長短、按住 Shift 整個功能一起移）；空白處按住拖曳可平移時間軸；點一下色條編輯</span>
+  </div>
+
+  <div class="gwrap" id="gwrap"></div>
+
+  <footer class="foot">
+    <svg width="96" height="91" viewBox="0 0 200 190" aria-hidden="true"><use href="#pyr" width="200" height="190"/></svg>
+    <span>大白熊幫你顧著進度，別忘了上線日喔。</span>
+  </footer>
+</div>
+
+<!-- edit modal -->
+<div class="dragtip" id="dragtip"></div>
+
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+  <div class="modal">
+    <h2 id="mTitle">新增功能</h2>
+    <div class="fld"><label for="f_name">功能名稱</label><input id="f_name" type="text" maxlength="80" placeholder="例如：Store List"></div>
+    <div class="fld"><label for="f_status">狀態</label>
+      <select id="f_status"><option>規劃中</option><option>進行中</option><option>已上線</option><option>暫停</option></select>
+    </div>
+    <div class="fld"><label>各階段日期（開始 → 結束，不需要的階段留空）</label>
+      <div class="phase"><span class="tag frf">FRF</span><input type="date" id="f_frf_s" aria-label="FRF 開始"><input type="date" id="f_frf_e" aria-label="FRF 結束"></div>
+      <div class="phase"><span class="tag prd">PRD</span><input type="date" id="f_prd_s" aria-label="PRD 開始"><input type="date" id="f_prd_e" aria-label="PRD 結束"></div>
+      <div class="phase"><span class="tag uat">UAT</span><input type="date" id="f_uat_s" aria-label="UAT 開始"><input type="date" id="f_uat_e" aria-label="UAT 結束"></div>
+      <div class="phase"><span class="tag golive">上線</span><input type="date" id="f_launch" aria-label="上線日期"><span></span></div>
+      <div class="hint">只填開始日的階段，會當成單日。</div>
+    </div>
+    <div class="fld"><label for="f_note">備註（選填）</label><textarea id="f_note" rows="2" maxlength="200" placeholder="例如：等 HQ 排期、負責的 BA"></textarea></div>
+    <div class="err" id="mErr"></div>
+    <div class="mbtns">
+      <button class="danger" id="mDel" type="button">刪除</button>
+      <div class="r">
+        <button id="mCancel" type="button">取消</button>
+        <button class="primary" id="mSave" type="button">儲存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var PH = [
+    { k: "frf", label: "FRF" },
+    { k: "prd", label: "PRD" },
+    { k: "uat", label: "UAT" }
+  ];
+  var LANE_TOP = [7, 24, 41];
+  var KEY = "pm-gantt-v1", ZKEY = "pm-gantt-zoom", HKEY = "pm-gantt-hide";
+  var data = [];
+  var dw = 18;
+  var hideDone = false;
+  var editingId = null;
+  var delArmed = false;
+  var storageOK = true;
+  var downloads = null;
+  var firstRender = true;
+
+  // ---------- date helpers ----------
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function parse(s) { if (!s) return null; var p = s.split("-"); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function fmt(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+  function md(d) { return (d.getMonth() + 1) + "/" + d.getDate(); }
+  function diff(a, b) { return Math.round((a - b) / 864e5); }
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); return x; }
+  function today() { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); }
+  function uid() { return "f" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // ---------- storage ----------
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function persist() { storageOK = lsSet(KEY, JSON.stringify(data)); if (!storageOK) showMsg("這個環境無法自動保存，記得用「備份 JSON」存起來。"); }
+  function loadData() {
+    var r = lsGet(KEY);
+    if (r) { try { var a = JSON.parse(r); if (Array.isArray(a)) return a; } catch (e) {} }
+    return null;
+  }
+  function sampleData() {
+    var t = today();
+    function d(n) { return fmt(addDays(t, n)); }
+    return [
+      { id: uid(), name: "範例功能 A（點我編輯）", status: "進行中", note: "", p: { frf: [d(-24), d(-18)], prd: [d(-17), d(-9)], uat: [d(-8), d(2)] }, launch: d(5) },
+      { id: uid(), name: "範例功能 B", status: "進行中", note: "", p: { frf: [d(-6), d(0)], prd: [d(1), d(9)], uat: [d(10), d(18)] }, launch: d(21) },
+      { id: uid(), name: "範例功能 C", status: "規劃中", note: "", p: { frf: [d(4), d(10)], prd: [d(11), d(20)], uat: [d(21), d(30)] }, launch: d(34) }
+    ];
+  }
+
+  function showMsg(t) { var m = $("msg"); m.textContent = t; m.classList.toggle("on", !!t); }
+
+  // ---------- derived ----------
+  function sorted() {
+    return data.filter(function (x) { return !(hideDone && x.status === "已上線"); }).sort(function (a, b) {
+      var la = a.launch || "9999-99-99", lb = b.launch || "9999-99-99";
+      if (la !== lb) return la < lb ? -1 : 1;
+      return (a.name || "").localeCompare(b.name || "", "zh-Hant");
+    });
+  }
+  function currentPhase(it, t) {
+    for (var i = 0; i < PH.length; i++) {
+      var r = it.p && it.p[PH[i].k];
+      if (r && r[0]) {
+        var s = parse(r[0]), e = parse(r[1] || r[0]);
+        if (t >= s && t <= e) return PH[i].label;
+      }
+    }
+    return null;
+  }
+
+  // ---------- stats ----------
+  function renderStats() {
+    var t = today(), c = { frf: 0, prd: 0, uat: 0, soon: 0, active: 0 };
+    data.forEach(function (it) {
+      if (it.status === "已上線" || it.status === "暫停") return;
+      c.active++;
+      var cp = currentPhase(it, t);
+      if (cp) c[cp.toLowerCase()]++;
+      if (it.launch) { var n = diff(parse(it.launch), t); if (n >= 0 && n <= 14) c.soon++; }
+    });
+    var box = $("stats"); box.textContent = "";
+    [["sky", "進行中的功能", c.active], ["frf", "FRF 中", c.frf], ["prd", "PRD 中", c.prd], ["uat", "UAT 中", c.uat], ["golive", "14 天內上線", c.soon]].forEach(function (x) {
+      var ch = el("div", "chip " + x[0]);
+      ch.appendChild(el("b", null, String(x[2])));
+      ch.appendChild(document.createTextNode(x[1]));
+      box.appendChild(ch);
+    });
+  }
+
+  // ---------- gantt ----------
+  function render() {
+    renderStats();
+    var wrap = $("gwrap");
+    var prevScroll = wrap.scrollLeft;
+    var prevStart = wrap._start;
+    wrap.textContent = "";
+    var rows = sorted();
+    var t = today();
+
+    // range
+    var minD = addDays(t, -10), maxD = addDays(t, 45);
+    data.forEach(function (it) {
+      if (hideDone && it.status === "已上線") return;
+      PH.forEach(function (ph) {
+        var r = it.p && it.p[ph.k];
+        if (r && r[0]) {
+          var s = parse(r[0]), e = parse(r[1] || r[0]);
+          if (s < minD) minD = s;
+          if (e > maxD) maxD = e;
+        }
+      });
+      if (it.launch) { var l = parse(it.launch); if (l < minD) minD = l; if (l > maxD) maxD = l; }
+    });
+    var start = addDays(minD, -3);
+    start = addDays(start, -((start.getDay() + 6) % 7));        // back to Monday
+    var end = addDays(maxD, 10);
+    end = addDays(end, (7 - end.getDay()) % 7);                  // forward to Sunday
+    var days = diff(end, start) + 1;
+    var trackW = days * dw;
+
+    wrap.style.setProperty("--dw", dw + "px");
+
+    var inner = el("div", "ginner");
+    inner.style.width = "calc(var(--label) + " + trackW + "px)";
+    inner.style.minWidth = "100%";
+
+    // header
+    var head = el("div", "ghead");
+    head.appendChild(el("div", "corner", "功能（依上線日排序）"));
+    var ht = el("div", "htrack"); ht.style.width = trackW + "px";
+    var mrow = el("div", "mrow"), drow = el("div", "drow");
+    var segStart = 0, segMonth = start.getMonth(), segYear = start.getFullYear();
+    function pushSeg(from, to, y, m) {
+      var w = (to - from) * dw;
+      var s = el("div", "mseg", w >= 90 ? y + " 年 " + (m + 1) + " 月" : (m + 1) + " 月");
+      s.style.left = from * dw + "px"; s.style.width = w + "px";
+      mrow.appendChild(s);
+    }
+    for (var i = 0; i < days; i++) {
+      var di = addDays(start, i);
+      if (di.getMonth() !== segMonth) { pushSeg(segStart, i, segYear, segMonth); segStart = i; segMonth = di.getMonth(); segYear = di.getFullYear(); }
+      var dow = di.getDay();
+      if (dw >= 18) {
+        var c = el("div", "dcell" + (dow === 0 || dow === 6 ? " we" : "") + (diff(di, t) === 0 ? " today" : ""), String(di.getDate()));
+        c.style.left = i * dw + "px"; c.style.width = dw + "px";
+        drow.appendChild(c);
+      } else if (dow === 1) {
+        var wc = el("div", "wcell", md(di));
+        wc.style.left = i * dw + "px"; wc.style.width = 7 * dw + "px";
+        drow.appendChild(wc);
+      }
+    }
+    pushSeg(segStart, days, segYear, segMonth);
+    ht.appendChild(mrow); ht.appendChild(drow);
+    var todayIdx = diff(t, start);
+    if (todayIdx >= 0 && todayIdx < days) {
+      var tg = el("div", "todaytag", "今天");
+      tg.style.left = (todayIdx + 0.5) * dw + "px";
+      ht.appendChild(tg);
+    }
+    head.appendChild(ht);
+    inner.appendChild(head);
+
+    // rows
+    if (!rows.length) {
+      var em = el("div", "empty");
+      var sv = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      sv.setAttribute("viewBox", "0 0 200 190");
+      var us = document.createElementNS("http://www.w3.org/2000/svg", "use");
+      us.setAttribute("href", "#pyr"); us.setAttribute("width", "200"); us.setAttribute("height", "190");
+      sv.appendChild(us); em.appendChild(sv);
+      em.appendChild(document.createTextNode("還沒有功能。按左上角「＋ 新增功能」開始排進度。"));
+      inner.appendChild(em);
+    }
+    rows.forEach(function (it) {
+      var cls = "grow" + (it.status === "已上線" ? " done" : it.status === "暫停" ? " hold" : "");
+      var row = el("div", cls);
+
+      var lab = el("div", "glabel");
+      var nm = el("button", "nm", it.name || "（未命名）");
+      nm.type = "button"; nm.title = it.name || "";
+      nm.addEventListener("click", function () { openEdit(it.id); });
+      lab.appendChild(nm);
+      var sub = el("div", "sub");
+      var st = el("span", "st" + (it.status === "已上線" ? " done" : it.status === "暫停" ? " hold" : it.status === "規劃中" ? " plan" : ""), it.status || "進行中");
+      sub.appendChild(st);
+      var txt = "";
+      var cp = currentPhase(it, t);
+      if (it.status === "已上線") txt = "已上線 ✓";
+      else {
+        if (cp) txt += "目前 " + cp;
+        if (it.launch) {
+          var n = diff(parse(it.launch), t);
+          var part = n > 0 ? "還有 " + n + " 天上線" : n === 0 ? "今天上線！" : "已過上線日 " + (-n) + " 天";
+          txt += (txt ? "，" : "") + part;
+          if (n < 0) sub.classList.add("late");
+        }
+      }
+      sub.appendChild(document.createTextNode(txt));
+      lab.appendChild(sub);
+      row.appendChild(lab);
+
+      var tr = el("div", "gtrack"); tr.style.width = trackW + "px";
+      if (todayIdx >= 0 && todayIdx < days) {
+        var tl = el("div", "todayline"); tl.style.left = (todayIdx + 0.5) * dw + "px"; tr.appendChild(tl);
+      }
+      PH.forEach(function (ph, idx) {
+        var r = it.p && it.p[ph.k];
+        if (!r || !r[0]) return;
+        var s = parse(r[0]), e = parse(r[1] || r[0]);
+        var left = diff(s, start) * dw, w = (diff(e, s) + 1) * dw;
+        var b = el("div", "bar " + ph.k, w >= 34 ? ph.label : "");
+        b.style.left = left + 1 + "px"; b.style.width = Math.max(6, w - 2) + "px"; b.style.top = LANE_TOP[idx] + "px";
+        b.title = ph.label + "｜" + md(s) + " – " + md(e) + "（" + (diff(e, s) + 1) + " 天）";
+        attachBarDrag(b, it, ph.k, "phase");
+        tr.appendChild(b);
+      });
+      if (it.launch) {
+        var L = parse(it.launch), x = (diff(L, start) + 0.5) * dw;
+        var ln = el("div", "launch-line"); ln.style.left = x + "px"; tr.appendChild(ln);
+        var mk = el("div", "launch", it.status === "已上線" ? "✓" : "🚀");
+        mk.style.left = x - 12 + "px"; mk.title = "上線 " + md(L);
+        attachBarDrag(mk, it, null, "launch");
+        tr.appendChild(mk);
+        var ld = el("div", "launch-date", md(L)); ld.style.left = x + 16 + "px"; tr.appendChild(ld);
+      }
+      row.appendChild(tr);
+      inner.appendChild(row);
+    });
+
+    wrap.appendChild(inner);
+    wrap._start = start; wrap._todayIdx = todayIdx;
+    if (firstRender) { firstRender = false; scrollToToday(); } else { wrap.scrollLeft = prevScroll + (prevStart ? diff(prevStart, start) * dw : 0); }
+  }
+
+  function scrollToToday() {
+    var wrap = $("gwrap");
+    if (wrap._todayIdx == null) return;
+    var label = parseInt(getComputedStyle(wrap).getPropertyValue("--label"), 10) || 230;
+    wrap.scrollLeft = Math.max(0, wrap._todayIdx * dw - (wrap.clientWidth - label) / 3);
+  }
+
+  // ---------- modal ----------
+  function setVal(id, v) { $(id).value = v || ""; }
+  function openEdit(id) {
+    editingId = id; delArmed = false;
+    var it = id ? data.filter(function (x) { return x.id === id; })[0] : null;
+    $("mTitle").textContent = it ? "編輯功能" : "新增功能";
+    setVal("f_name", it && it.name);
+    $("f_status").value = (it && it.status) || "進行中";
+    PH.forEach(function (ph) {
+      var r = it && it.p && it.p[ph.k];
+      setVal("f_" + ph.k + "_s", r && r[0]); setVal("f_" + ph.k + "_e", r && r[1]);
+    });
+    setVal("f_launch", it && it.launch);
+    setVal("f_note", it && it.note);
+    $("mErr").textContent = "";
+    var del = $("mDel"); del.style.visibility = it ? "visible" : "hidden"; del.textContent = "刪除"; del.classList.remove("armed");
+    $("overlay").classList.add("on");
+    setTimeout(function () { $("f_name").focus(); }, 30);
+  }
+  function closeEdit() { $("overlay").classList.remove("on"); editingId = null; }
+
+  function saveEdit() {
+    var name = $("f_name").value.trim();
+    if (!name) { $("mErr").textContent = "請輸入功能名稱。"; return; }
+    var p = {};
+    for (var i = 0; i < PH.length; i++) {
+      var k = PH[i].k, s = $("f_" + k + "_s").value, e = $("f_" + k + "_e").value;
+      if (!s && e) s = e;
+      if (s && !e) e = s;
+      if (s && e < s) { $("mErr").textContent = PH[i].label + " 的結束日不能早於開始日。"; return; }
+      if (s) p[k] = [s, e];
+    }
+    var obj = { name: name, status: $("f_status").value, note: $("f_note").value.trim(), p: p, launch: $("f_launch").value || "" };
+    if (editingId) {
+      var it = data.filter(function (x) { return x.id === editingId; })[0];
+      if (it) { it.name = obj.name; it.status = obj.status; it.note = obj.note; it.p = obj.p; it.launch = obj.launch; }
+    } else {
+      obj.id = uid(); data.push(obj);
+    }
+    persist(); closeEdit(); render();
+  }
+  function deleteEdit() {
+    var b = $("mDel");
+    if (!delArmed) { delArmed = true; b.textContent = "再按一次確定刪除"; b.classList.add("armed"); return; }
+    data = data.filter(function (x) { return x.id !== editingId; });
+    persist(); closeEdit(); render();
+  }
+
+  // ---------- export / import ----------
+  async function saveFile(filename, content) {
+    if (downloads) {
+      try { await downloads.save({ filename: filename, data: content }); showMsg(""); }
+      catch (e) { if (e && e.code !== "declined") showMsg("下載失敗（" + ((e && e.code) || "未知錯誤") + "）"); }
+      return;
+    }
+    // opened as a normal file in a browser: use a regular download link
+    var type = /\.csv$/.test(filename) ? "text/csv;charset=utf-8" : "application/json";
+    var url = URL.createObjectURL(new Blob([content], { type: type }));
+    var a = document.createElement("a");
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
+  }
+  function csvCell(v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  function exportCsv() {
+    var lines = [["功能", "狀態", "FRF 開始", "FRF 結束", "PRD 開始", "PRD 結束", "UAT 開始", "UAT 結束", "上線日", "備註"].join(",")];
+    sorted().forEach(function (it) {
+      var row = [it.name, it.status];
+      PH.forEach(function (ph) { var r = it.p && it.p[ph.k]; row.push(r ? r[0] : "", r ? r[1] : ""); });
+      row.push(it.launch || "", it.note || "");
+      lines.push(row.map(csvCell).join(","));
+    });
+    saveFile("feature-gantt-" + fmt(today()) + ".csv", "\uFEFF" + lines.join("\n"));
+  }
+  function exportJson() { saveFile("feature-gantt-backup-" + fmt(today()) + ".json", JSON.stringify(data, null, 2)); }
+  function importJson(file) {
+    var rd = new FileReader();
+    rd.onload = function () {
+      try {
+        var a = JSON.parse(rd.result);
+        if (!Array.isArray(a)) throw new Error("bad");
+        var clean = a.filter(function (x) { return x && typeof x.name === "string"; }).map(function (x) {
+          var p = {};
+          PH.forEach(function (ph) { var r = x.p && x.p[ph.k]; if (r && /^\d{4}-\d{2}-\d{2}$/.test(r[0] || "")) p[ph.k] = [r[0], /^\d{4}-\d{2}-\d{2}$/.test(r[1] || "") ? r[1] : r[0]]; });
+          return {
+            id: typeof x.id === "string" ? x.id : uid(),
+            name: x.name.slice(0, 80),
+            status: ["規劃中", "進行中", "已上線", "暫停"].indexOf(x.status) >= 0 ? x.status : "進行中",
+            note: typeof x.note === "string" ? x.note.slice(0, 200) : "",
+            p: p,
+            launch: /^\d{4}-\d{2}-\d{2}$/.test(x.launch || "") ? x.launch : ""
+          };
+        });
+        data = clean; persist(); firstRender = true; render();
+        showMsg("已匯入 " + clean.length + " 個功能。");
+      } catch (e) { showMsg("匯入失敗：這不是由本頁備份出來的 JSON。"); }
+    };
+    rd.readAsText(file);
+  }
+
+  // ---------- wire up ----------
+  $("btnAdd").addEventListener("click", function () { openEdit(null); });
+  $("btnToday").addEventListener("click", scrollToToday);
+  $("btnCsv").addEventListener("click", exportCsv);
+  $("btnJson").addEventListener("click", exportJson);
+  $("fileIn").addEventListener("change", function (e) { if (e.target.files[0]) importJson(e.target.files[0]); e.target.value = ""; });
+  $("mSave").addEventListener("click", saveEdit);
+  $("mCancel").addEventListener("click", closeEdit);
+  $("mDel").addEventListener("click", deleteEdit);
+  $("overlay").addEventListener("click", function (e) { if (e.target === $("overlay")) closeEdit(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && $("overlay").classList.contains("on")) closeEdit(); });
+  $("hideDone").addEventListener("change", function (e) { hideDone = e.target.checked; lsSet(HKEY, hideDone ? "1" : "0"); render(); });
+
+  function markZoom() {
+    Array.prototype.forEach.call($("zoom").querySelectorAll("button"), function (b) {
+      b.classList.toggle("on", +b.getAttribute("data-z") === dw);
+    });
+  }
+  Array.prototype.forEach.call($("zoom").querySelectorAll("button"), function (b) {
+    b.addEventListener("click", function () {
+      dw = +b.getAttribute("data-z"); lsSet(ZKEY, String(dw)); markZoom(); firstRender = true; render();
+    });
+  });
+
+  // ---------- drag bars / pan timeline ----------
+  var drag = null, pan = null, suppressClick = false;
+  function labelW() { return parseInt(getComputedStyle($("gwrap")).getPropertyValue("--label"), 10) || 230; }
+  function shiftStr(str, n) { return str ? fmt(addDays(parse(str), n)) : str; }
+
+  function attachBarDrag(elm, it, key, kind) {
+    elm.addEventListener("pointermove", function (e) {
+      if (drag) return;
+      if (kind !== "phase") { elm.style.cursor = "grab"; return; }
+      var r = elm.getBoundingClientRect(), x = e.clientX - r.left;
+      elm.style.cursor = (r.width > 24 && (x <= 7 || x >= r.width - 7)) ? "ew-resize" : "grab";
+    });
+    elm.addEventListener("pointerdown", function (e) {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      var wrap = $("gwrap"), mode = "move";
+      if (kind === "phase") {
+        var r = elm.getBoundingClientRect(), x = e.clientX - r.left;
+        if (r.width > 24) { if (x <= 7) mode = "rl"; else if (x >= r.width - 7) mode = "rr"; }
+      }
+      var sibs = Array.prototype.filter.call(elm.parentNode.children, function (c) {
+        return /(^| )(bar|launch|launch-line|launch-date)( |$)/.test(c.className);
+      }).map(function (c) { return { el: c, left: parseFloat(c.style.left) || 0, width: c.style.width }; });
+      drag = { elm: elm, it: it, key: key, kind: kind, mode: mode, touch: e.pointerType === "touch",
+               x0: e.clientX + wrap.scrollLeft, sx: e.clientX, moved: false, dd: 0, shift: false, sibs: sibs };
+      if (!drag.touch) e.preventDefault();
+    });
+  }
+
+  function newRange(d) {
+    var r = d.it.p[d.key], dd = d.dd;
+    if (d.mode === "move") return [shiftStr(r[0], dd), shiftStr(r[1], dd)];
+    if (d.mode === "rl") return [shiftStr(r[0], dd), r[1]];
+    return [r[0], shiftStr(r[1], dd)];
+  }
+  function previewDrag(d, e) {
+    var left0 = d.sibs, dd = d.dd;
+    d.sibs.forEach(function (o) { o.el.style.left = o.left + "px"; o.el.style.width = o.width; });
+    function move(o) { o.el.style.left = (o.left + dd * dw) + "px"; }
+    var tip;
+    if (d.shift) {
+      d.sibs.forEach(move);
+      tip = "整個功能 " + (dd > 0 ? "+" : "") + dd + " 天";
+    } else if (d.kind === "launch") {
+      d.sibs.forEach(function (o) { if (/launch/.test(o.el.className)) move(o); });
+      tip = "上線 " + md(parse(shiftStr(d.it.launch, dd)));
+    } else {
+      var self = d.sibs.filter(function (o) { return o.el === d.elm; })[0];
+      if (d.mode === "move") { move(self); }
+      else if (d.mode === "rl") { self.el.style.left = (self.left + dd * dw) + "px"; self.el.style.width = (parseFloat(self.width) - dd * dw) + "px"; }
+      else { self.el.style.width = (parseFloat(self.width) + dd * dw) + "px"; }
+      var nr = newRange(d), label = d.key.toUpperCase();
+      tip = label + " " + md(parse(nr[0])) + " – " + md(parse(nr[1])) + "（" + (diff(parse(nr[1]), parse(nr[0])) + 1) + " 天）";
+    }
+    d.elm.classList.add("dragging");
+    var t = $("dragtip"); t.textContent = tip; t.style.display = "block";
+    t.style.left = Math.min(window.innerWidth - t.offsetWidth - 8, e.clientX + 14) + "px";
+    t.style.top = (e.clientY + 16) + "px";
+  }
+  function commitDrag(d) {
+    var it = d.it, dd = d.dd;
+    if (!dd) return;
+    if (d.shift) {
+      PH.forEach(function (ph) { var r = it.p[ph.k]; if (r) it.p[ph.k] = [shiftStr(r[0], dd), shiftStr(r[1], dd)]; });
+      if (it.launch) it.launch = shiftStr(it.launch, dd);
+    } else if (d.kind === "launch") {
+      it.launch = shiftStr(it.launch, dd);
+    } else {
+      it.p[d.key] = newRange(d);
+    }
+  }
+
+  (function wirePanAndDrag() {
+    var wrap = $("gwrap");
+    wrap.addEventListener("pointerdown", function (e) {
+      if (e.pointerType === "touch" || e.button !== 0) return;
+      if (e.target.closest(".bar, .launch, button, input, select, textarea")) return;
+      pan = { x: e.clientX, y: e.clientY, sl: wrap.scrollLeft, st: wrap.scrollTop, moved: false };
+    });
+    wrap.addEventListener("click", function (e) {
+      if (suppressClick) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+
+    window.addEventListener("pointermove", function (e) {
+      if (pan) {
+        var dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+        if (!pan.moved && Math.abs(dx) + Math.abs(dy) < 4) return;
+        pan.moved = true; wrap.classList.add("panning");
+        wrap.scrollLeft = pan.sl - dx; wrap.scrollTop = pan.st - dy;
+        return;
+      }
+      if (!drag || drag.touch) return;
+      if (!drag.moved && Math.abs(e.clientX - drag.sx) < 4) return;
+      drag.moved = true;
+      var rc = wrap.getBoundingClientRect();
+      if (e.clientX > rc.right - 40) wrap.scrollLeft += 14;
+      else if (e.clientX < rc.left + labelW() + 40) wrap.scrollLeft -= 14;
+      var dd = Math.round(((e.clientX + wrap.scrollLeft) - drag.x0) / dw);
+      drag.shift = e.shiftKey;
+      if (drag.kind === "phase" && !drag.shift && drag.mode !== "move") {
+        var r = drag.it.p[drag.key], len = diff(parse(r[1]), parse(r[0])) + 1;
+        if (drag.mode === "rl") dd = Math.min(dd, len - 1); else dd = Math.max(dd, -(len - 1));
+      }
+      drag.dd = dd;
+      previewDrag(drag, e);
+    });
+    window.addEventListener("pointerup", function (e) {
+      if (pan) {
+        if (pan.moved) { suppressClick = true; setTimeout(function () { suppressClick = false; }, 0); }
+        pan = null; wrap.classList.remove("panning");
+        return;
+      }
+      if (!drag) return;
+      var d = drag; drag = null; $("dragtip").style.display = "none";
+      if (d.touch || !d.moved) { openEdit(d.it.id); return; }
+      d.shift = d.shift || e.shiftKey;
+      commitDrag(d); persist(); render();
+    });
+    window.addEventListener("pointercancel", function () {
+      pan = null; wrap.classList.remove("panning");
+      if (drag) { drag = null; $("dragtip").style.display = "none"; render(); }
+    });
+  })();
+
+  // init
+  var z = parseInt(lsGet(ZKEY), 10);
+  if (z === 28 || z === 18 || z === 9) dw = z;
+  hideDone = lsGet(HKEY) === "1"; $("hideDone").checked = hideDone;
+  markZoom();
+  var saved = loadData();
+  if (saved) data = saved; else { data = sampleData(); persist(); }
+  render();
+
+  // downloads capability lights up later; page works without it
+  (async function () {
+    try {
+      if (window.claude && window.claude.use) downloads = await window.claude.use("downloads");
+    } catch (e) { downloads = null; }
+  })();
+})();
+</script>
+</body>
+</html>
